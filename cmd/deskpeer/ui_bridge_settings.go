@@ -170,7 +170,10 @@ func (a *app) buildN4SettingsActions() uibridge.SettingsActions {
 		},
 		SetShowMacPermsPage: func(show bool) {
 			a.showMacPermissions = show
-			if show && !a.macPermissionsLoaded {
+			if show {
+				// macOS grants these permissions to the responsible process, so
+				// the page measures again instead of trusting a cached report
+				// that may describe another process, or an older state.
 				a.checkMacPermissions(false)
 			}
 		},

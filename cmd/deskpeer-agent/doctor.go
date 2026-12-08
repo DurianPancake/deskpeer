@@ -85,6 +85,7 @@ func runDoctor(args []string) error {
 		permission.RequestInputMonitoring()
 	}
 	report := collectPermissionReport(options.capture, options.captureCLI, options.input, options.framePath)
+	report.ParentBundleID = strings.TrimSpace(os.Getenv("DESKPEER_PARENT_BUNDLE_ID"))
 	report.RepairError = repairError
 	if err := permission.WriteReport(options.statusPath, report); err != nil {
 		return err

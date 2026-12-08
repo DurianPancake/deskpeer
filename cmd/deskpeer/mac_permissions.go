@@ -31,6 +31,12 @@ func (a *app) loadMacPermissionReport() {
 		}
 		return
 	}
+	if !permissionReportForThisApp(report, macBundleIdentifier()) {
+		// The cached report was measured under another TCC responsible process
+		// (a terminal-launched diagnostic, say), so it says nothing about this
+		// app. Leave it out and let the permissions page probe again.
+		return
+	}
 	a.update(func() {
 		a.macPermissions = report
 		a.macPermissionsErr = ""
@@ -39,6 +45,22 @@ func (a *app) loadMacPermissionReport() {
 		}
 		a.macPermissionsLoaded = true
 	})
+}
+
+// permissionReportForThisApp reports whether report describes the TCC identity
+// this app runs with. macOS grants screen, accessibility and input access to the
+// responsible process, so a probe run from anywhere else measures that process
+// (a terminal's grants, for example) instead of this app's own state.
+func permissionReportForThisApp(report permission.Report, ownBundleID string) bool {
+	measured := strings.TrimSpace(report.ParentBundleID)
+	own := strings.TrimSpace(ownBundleID)
+	if measured == "" || own == "" {
+		// A report without a measuring context cannot be attributed to this app
+		// (that is how a terminal-run diagnostic ends up on the panel), so it is
+		// shown as unknown until the page probes again.
+		return false
+	}
+	return measured == own
 }
 
 var openMacPermissionSettings = permission.OpenSettings
@@ -59,8 +81,15 @@ func missingMacSettingsTarget(report permission.Report) (permission.Kind, string
 	return "", ""
 }
 
+// macPermissionProbeMinInterval keeps opening the permissions page from spawning
+// one probe per visit while the last result is still fresh.
+const macPermissionProbeMinInterval = 15 * time.Second
+
 func (a *app) checkMacPermissions(request bool) {
 	if runtime.GOOS != "darwin" || a.macPermissionsBusy {
+		return
+	}
+	if !request && time.Since(a.macPermissionProbeAt) < macPermissionProbeMinInterval {
 		return
 	}
 	if a.macLaunchHost != "" {
@@ -79,6 +108,7 @@ func (a *app) checkMacPermissions(request bool) {
 	}
 	a.macPermissionsBusy = true
 	a.macPermissionsErr = ""
+	a.macPermissionProbeAt = time.Now()
 	go func() {
 		defer os.Remove(probePath)
 		timeout := 10 * time.Second
@@ -89,7 +119,7 @@ func (a *app) checkMacPermissions(request bool) {
 		defer cancel()
 		args := permissionDoctorArgs(request, probePath)
 		command := exec.CommandContext(ctx, executable, args...)
-		command.Env = append(os.Environ(), "DESKPEER_PARENT_BUNDLE_ID="+permission.BundleIdentifier())
+		command.Env = append(os.Environ(), "DESKPEER_PARENT_BUNDLE_ID="+macBundleIdentifier())
 		output, commandErr := command.CombinedOutput()
 		report, reportErr := permission.ReadReport(probePath)
 		message := ""
@@ -221,12 +251,17 @@ func macInputStatus(report permission.Report) permission.Status {
 func macTerminalLaunchHost(bundleID, cfBundleID, termProgram string) string {
 	host := strings.TrimSpace(cfBundleID)
 	current := strings.TrimSpace(bundleID)
-	if host != "" {
-		if current != "" && host == current {
+	if host != "" && current != "" {
+		if host == current {
 			return ""
 		}
 		return host
 	}
+	// Without our own identifier we cannot compare hosts, and LaunchServices
+	// sets __CFBundleIdentifier for every launch, including Finder's. A
+	// terminal program is then the only positive evidence of a terminal
+	// launch; assuming one would leave the permissions panel disabled on a
+	// normal launch.
 	return strings.TrimSpace(termProgram)
 }
 

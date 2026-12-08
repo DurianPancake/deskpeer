@@ -20,4 +20,6 @@ func RequestMicrophone() Status      { return StatusUnsupported }
 func bundleIdentifier() string { return "" }
 func ResetAccess(Kind) error   { return ErrPermissionRepairUnavailable }
 
-func openSettings(Kind) error { return ErrSettingsUnavailable }
+// openSettings still works without cgo: System Settings is opened through
+// `open`, which the cgo-less desktop build can do just as well.
+func openSettings(kind Kind) error { return openSystemSettings(kind) }

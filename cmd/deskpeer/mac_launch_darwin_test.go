@@ -2,7 +2,11 @@
 
 package main
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestMacAppBundleFromExecutable(t *testing.T) {
 	tests := []struct {
@@ -32,5 +36,28 @@ func TestMacAppBundleFromExecutable(t *testing.T) {
 				t.Fatalf("bundle = %q, want %q", got, test.want)
 			}
 		})
+	}
+}
+
+func TestMacBundleIdentifierFor(t *testing.T) {
+	root := t.TempDir()
+	app := filepath.Join(root, "DeskPeer.app")
+	contents := filepath.Join(app, "Contents")
+	if err := os.MkdirAll(contents, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(contents, "Info.plist"), []byte(sampleInfoPlist), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	executable := filepath.Join(contents, "MacOS", "DeskPeer")
+	if got := macBundleIdentifierFor(executable); got != "top.syngnat.deskpeer" {
+		t.Fatalf("identifier = %q, want top.syngnat.deskpeer", got)
+	}
+
+	if got := macBundleIdentifierFor(filepath.Join(root, "deskpeer")); got != "" {
+		t.Fatalf("identifier outside a bundle = %q, want empty", got)
+	}
+	if got := macBundleIdentifierFor(filepath.Join(root, "Missing.app", "Contents", "MacOS", "DeskPeer")); got != "" {
+		t.Fatalf("identifier for a bundle without Info.plist = %q, want empty", got)
 	}
 }

@@ -9,3 +9,7 @@ func relaunchMacAppFromFinder() (bool, error) {
 func macLaunchServicesRelaunchRequested() bool {
 	return false
 }
+
+func macBundleIdentifier() string {
+	return ""
+}

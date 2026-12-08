@@ -169,6 +169,7 @@ func (a *app) settingsSidebar(c *ui.Context, p palette, activeCat int, fp string
 								a.recordingShortcutID = ""
 								a.shortcutEditErr = ""
 								a.loadMacPermissionReport()
+								a.checkMacPermissions(false)
 							})
 						}
 					})

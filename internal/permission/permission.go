@@ -41,9 +41,14 @@ func (s Snapshot) Ready() bool {
 }
 
 type Report struct {
-	Platform        string    `json:"platform"`
-	Arch            string    `json:"arch"`
-	BundleID        string    `json:"bundle_id,omitempty"`
+	Platform string `json:"platform"`
+	Arch     string `json:"arch"`
+	BundleID string `json:"bundle_id,omitempty"`
+	// ParentBundleID is the app that asked for the probe. macOS grants TCC
+	// access to the responsible process, so a report measured from another
+	// context (a diagnostic run from a terminal, say) describes that context
+	// and must not be shown as this app's permission state.
+	ParentBundleID  string    `json:"parent_bundle_id,omitempty"`
 	CheckedAt       time.Time `json:"checked_at"`
 	ScreenRecording Status    `json:"screen_recording"`
 	Accessibility   Status    `json:"accessibility"`

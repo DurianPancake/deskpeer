@@ -199,7 +199,7 @@ func (a *app) newManagedAgentCommandWithReplaceMode(executable, baseURL string, 
 	cmd := exec.Command(launchExecutable)
 	env := []string{
 		"DESKPEER_URL=" + baseURL,
-		"DESKPEER_PARENT_BUNDLE_ID=" + permission.BundleIdentifier(),
+		"DESKPEER_PARENT_BUNDLE_ID=" + macBundleIdentifier(),
 		"DESKPEER_SESSION_PATH=" + sessionstore.DefaultPath(),
 		"DESKPEER_IDENTITY_PATH=" + managedAgentIdentityPath(),
 		"DESKPEER_GUEST_CODE_PATH=" + managedAgentGuestCodePath(),

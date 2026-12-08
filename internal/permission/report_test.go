@@ -13,6 +13,8 @@ func TestWriteAndReadReport(t *testing.T) {
 	want := Report{
 		Platform:        "darwin",
 		Arch:            "arm64",
+		BundleID:        "top.syngnat.deskpeer.agent",
+		ParentBundleID:  "top.syngnat.deskpeer",
 		CheckedAt:       time.Unix(1_800_000_000, 0).UTC(),
 		ScreenRecording: StatusGranted,
 		Accessibility:   StatusDenied,
@@ -37,6 +39,9 @@ func TestWriteAndReadReport(t *testing.T) {
 	}
 	if got.ScreenRecording != want.ScreenRecording || got.Accessibility != want.Accessibility || got.CaptureWidth != want.CaptureWidth {
 		t.Fatalf("report = %#v, want %#v", got, want)
+	}
+	if got.ParentBundleID != want.ParentBundleID {
+		t.Fatalf("parent bundle id = %q, want %q", got.ParentBundleID, want.ParentBundleID)
 	}
 }
 

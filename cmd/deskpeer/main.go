@@ -254,7 +254,6 @@ type app struct {
 	tabsVersion            atomic.Uint64
 	sessionWinFocused      atomic.Bool
 	sessionClosePromptOpen bool
-	sessionCloseConfirmed  bool
 	fullscreenChromeHidden bool
 	fullscreenChromePeek   bool
 	tabStripScroll         ui.ScrollState
@@ -270,6 +269,7 @@ type app struct {
 	macPermissionsErr      string
 	macPermissionsBusy     bool
 	macPermissionsLoaded   bool
+	macPermissionProbeAt   time.Time
 	macLaunchHost          string
 }
 
@@ -301,7 +301,7 @@ func main() {
 		appIsDev = func() bool { return true }
 	}
 	app.macLaunchHost = macTerminalLaunchHost(
-		permission.BundleIdentifier(),
+		macBundleIdentifier(),
 		os.Getenv("__CFBundleIdentifier"),
 		os.Getenv("TERM_PROGRAM"),
 	)
@@ -410,6 +410,11 @@ func main() {
 			app.startManagedAgent()
 		}
 		app.loadMacPermissionReport()
+		if runtime.GOOS == "darwin" && !app.macPermissionsLoaded {
+			// No report measured under this app's TCC identity: probe once now
+			// instead of leaving the sidebar and the permissions page empty.
+			app.checkMacPermissions(false)
+		}
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)

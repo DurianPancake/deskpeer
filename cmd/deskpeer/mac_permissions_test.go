@@ -91,6 +91,11 @@ func TestMacTerminalLaunchHost(t *testing.T) {
 		{name: "terminal host bundle", bundleID: "top.syngnat.deskpeer.dev", cfBundleID: "org.tabby", want: "org.tabby"},
 		{name: "terminal program only", bundleID: "top.syngnat.deskpeer.dev", term: "Tabby", want: "Tabby"},
 		{name: "finder launch", bundleID: "top.syngnat.deskpeer"},
+		// A build without cgo cannot read its own bundle identifier. LaunchServices
+		// still sets __CFBundleIdentifier for any launch, so it must not be read as
+		// a terminal host without a terminal program to back it up.
+		{name: "cgo-less app launched by launch services", cfBundleID: "top.syngnat.deskpeer"},
+		{name: "cgo-less app launched from a terminal", cfBundleID: "org.tabby", term: "Tabby", want: "Tabby"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -209,6 +214,44 @@ func TestMissingMacSettingsTarget(t *testing.T) {
 			kind, msg := missingMacSettingsTarget(r)
 			if kind != tc.wantKind || msg == "" {
 				t.Fatalf("missingMacSettingsTarget() = (%q, %q), want (%q, non-empty)", kind, msg, tc.wantKind)
+			}
+		})
+	}
+}
+
+func TestPermissionReportForThisApp(t *testing.T) {
+	tests := []struct {
+		name   string
+		report permission.Report
+		ownID  string
+		want   bool
+	}{
+		{name: "report without measuring context", report: permission.Report{}, ownID: "top.syngnat.deskpeer", want: false},
+		{
+			name:   "measured by this app",
+			report: permission.Report{ParentBundleID: "top.syngnat.deskpeer"},
+			ownID:  "top.syngnat.deskpeer",
+			want:   true,
+		},
+		{
+			// A doctor run from a terminal inherits that terminal's TCC grants,
+			// so its report says nothing about DeskPeer.
+			name:   "measured from a terminal",
+			report: permission.Report{ParentBundleID: "com.apple.Terminal"},
+			ownID:  "top.syngnat.deskpeer",
+			want:   false,
+		},
+		{
+			name:   "no bundle identity to compare",
+			report: permission.Report{ParentBundleID: "top.syngnat.deskpeer"},
+			ownID:  "",
+			want:   false,
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := permissionReportForThisApp(test.report, test.ownID); got != test.want {
+				t.Fatalf("permissionReportForThisApp() = %t, want %t", got, test.want)
 			}
 		})
 	}

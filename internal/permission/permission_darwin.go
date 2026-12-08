@@ -335,25 +335,5 @@ func missingTCCEntry(message string) bool {
 }
 
 func openSettings(kind Kind) error {
-	url := ""
-	switch kind {
-	case KindScreenRecording:
-		url = "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
-	case KindAccessibility:
-		url = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-	case KindMicrophone:
-		url = "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
-	case KindInputMonitoring:
-		url = "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"
-	case KindFullDiskAccess:
-		url = "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"
-	default:
-		return ErrSettingsUnavailable
-	}
-	cmd := exec.Command("open", url)
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-	go func() { _ = cmd.Wait() }()
-	return nil
+	return openSystemSettings(kind)
 }
