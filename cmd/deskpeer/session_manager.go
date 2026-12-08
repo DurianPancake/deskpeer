@@ -466,9 +466,7 @@ func (a *app) closeSessionTab(id string) {
 		a.tabsVersion.Add(1)
 		a.stopAppWinKeyHook()
 		if window := a.sessionWin.Swap(nil); window != nil {
-			a.sessionCloseConfirmed = true
-			window.Close()
-			a.sessionCloseConfirmed = false
+			runAfterLeavingFullscreen(window, window.Destroy)
 		}
 		a.status = "Disconnected"
 		if a.win != nil {
@@ -524,9 +522,7 @@ func (a *app) closeAllSessions() {
 		cs.close()
 	}
 	if window := a.sessionWin.Swap(nil); window != nil {
-		a.sessionCloseConfirmed = true
-		window.Close()
-		a.sessionCloseConfirmed = false
+		runAfterLeavingFullscreen(window, window.Destroy)
 	}
 	if cancelledStart || len(list) > 0 {
 		a.busy = false
@@ -671,7 +667,7 @@ func (a *app) ensureSessionWindow(title string) {
 	})
 	win.SetWindowButtonsTheme(themeSourceForAppearance(a.appearance))
 	win.OnClose(func(e *mygo.CloseEvent) {
-		if a.quitting.Load() || a.sessionCloseConfirmed {
+		if a.quitting.Load() {
 			return
 		}
 		if len(a.activeSessionList()) > 1 {
@@ -679,10 +675,18 @@ func (a *app) ensureSessionWindow(title string) {
 			a.sessionClosePromptOpen = true
 			a.tabsVersion.Add(1)
 			win.Invalidate()
+			return
+		}
+		if win.IsFullScreen() {
+			// Closing a window that still owns a fullscreen space strands that
+			// space as an empty black screen; leave full screen first.
+			e.PreventDefault()
+			runAfterLeavingFullscreen(win, win.Destroy)
 		}
 	})
 	win.OnClosed(func() {
 		a.sessionWinFocused.Store(false)
+		a.reconcileFullscreenChrome(false)
 		if a.sessionWin.CompareAndSwap(win, nil) {
 			a.closeAllSessions()
 		}

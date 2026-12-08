@@ -111,7 +111,9 @@ func (a *app) handleWindowClose(e *mygo.CloseEvent) {
 		return
 	}
 	e.PreventDefault()
-	a.hideToTray()
+	// Hiding a window that still owns a fullscreen space leaves an empty black
+	// fullscreen space behind, so leave full screen first.
+	runAfterLeavingFullscreen(a.win, a.hideToTray)
 }
 
 func (a *app) closeBehaviorPromptModal(c *ui.Context, p palette) {
