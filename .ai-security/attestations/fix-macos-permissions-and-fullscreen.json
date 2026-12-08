@@ -1,0 +1,208 @@
+{
+  "schema": "ai-sec-attestation/v1",
+  "skills": {
+    "secure-coding-baseline": {
+      "name": "secure-coding-baseline",
+      "version": "1.0",
+      "sha256": "580b8f8d42652c2c943ec9ac5ab5cffca7c707d76d3e75b33da7d0cdcd782d56"
+    },
+    "ai-app-security-baseline": {
+      "name": "ai-app-security-baseline",
+      "version": "1.0",
+      "sha256": "086b688e973194075aa76dc29bf7a72047ad79803a86f19cfddc719897e75a64"
+    }
+  },
+  "workspec_version": "1.0",
+  "tool": "dsh",
+  "session_id": "",
+  "generated_at": "2026-12-08T16:21:19+08:00",
+  "base_commit": "c8800b79b891a63120f5ab92f61b79f2196dab50",
+  "files_sha256": {
+    "LESSONS.md": "c5b387f04be70ba8a4f015b311a13660a397dbae9d949fa607a848e2ecc7290f",
+    "cmd/deskpeer-agent/doctor.go": "29a7001d2c9c11362879aefb72a9abeb953595192b20eac89f2eb537eb7970fb",
+    "cmd/deskpeer/bundle_info.go": "0dab15aa0de79467f1c770ebb80cce7fd5ab07a10f97ca22f15b736472e98a58",
+    "cmd/deskpeer/bundle_info_test.go": "2ce597c32409366f2cb3d64e704ebbb1e54543fd6395f5f5db604390f89ce568",
+    "cmd/deskpeer/close_behavior.go": "9e8385c351f8dfc32b7576c83ec944e062074ab8a86904c9e307339baf224bf1",
+    "cmd/deskpeer/mac_launch_darwin.go": "3b28855179875b0b09916dd6d9bbdf985f87910acb64353b830ddf01bc438850",
+    "cmd/deskpeer/mac_launch_darwin_test.go": "30c8fe16f6d12a15546cca77e7d41899d16c75dd1c0224264efa70cb66df194a",
+    "cmd/deskpeer/mac_launch_other.go": "464fc86e094426439887b8a2eaee87adeca237388b38097964191925c2c27feb",
+    "cmd/deskpeer/mac_permissions.go": "88cfaef0b10b10b62909543dbea2dd01b3d481ac4c579daf2efc1d4ada16902d",
+    "cmd/deskpeer/mac_permissions_test.go": "97e4ebbd156a4adcd4b1427c8b1da88c558e8eeeea42658c841f0f51391b4b3b",
+    "cmd/deskpeer/main.go": "32095103138c90cd2fa9635ab9e90c9f2c0be1ca30643e41afd0c6b9b2139088",
+    "cmd/deskpeer/managed_agent.go": "4f18826509b654cfade36ddb1709df6453dd9fc640186998d06646753bdd3b07",
+    "cmd/deskpeer/session_controller.go": "5f2e20cacfc814fd5ea659d6b77f1c3b6bf33bf249353d84095f053fd62df7e5",
+    "cmd/deskpeer/session_manager.go": "ac262b07858b64b51a3ed19e06619e42306f06b94b26f972b0a24d3b350b5042",
+    "cmd/deskpeer/settings_view.go": "546104775fcbcbb7fcf10f6e1189007ccee11bc5d6b39296ebdb6b6c7914d425",
+    "cmd/deskpeer/ui_bridge_settings.go": "34b93cf3794e76803a39b8ff51a32a4b737ad7be614e2a069f2146bbccbd78ff",
+    "cmd/deskpeer/window_fullscreen_action.go": "74a1691eeebb154a373cd7afcaf1fe7f16f07e45b8e45218ff0fb15730430477",
+    "cmd/deskpeer/window_fullscreen_action_test.go": "ff74799a2f58448cff74e74cbd9418b268f221800977d609767b21c62aa7fe01",
+    "internal/permission/permission.go": "71ed1542d5c1ef8906e05cc2d555040ab75161abbe6ff3b5a698256d14f625e3",
+    "internal/permission/permission_darwin.go": "3e41d3a0c142943c5a3c6fb3379d02eec4bd2d36771527520f083b89f1e10af5",
+    "internal/permission/permission_darwin_nocgo.go": "39040fd47932cd85280018e100535de99ebcbfd7e5890c52c9eb97bf80e42381",
+    "internal/permission/report_test.go": "64edceb036d549c8d9cba3f505950c1817adf538b57ac1ec0a36897968ab7d49",
+    "internal/permission/settings_darwin.go": "2767d6367f1580e1cd283e5bfbb2d3577fb616c1f78d1038881ad9e3113a9c2f"
+  },
+  "change": {
+    "type": "fix",
+    "summary": "修复 macOS 无 cgo 打包版的权限状态误判（正常启动被当成终端启动）与全屏窗口关闭/隐藏后残留黑色全屏空间两个缺陷，并让无 cgo 构建仍能打开系统设置对应面板。"
+  },
+  "redlines": {
+    "R2": "n/a",
+    "R3": "n/a",
+    "R4": "n/a",
+    "R5": "pass",
+    "R6": "pass",
+    "R7": "pass",
+    "R8": "n/a"
+  },
+  "spec": {
+    "tool": "none",
+    "required": false,
+    "feature_signals": [
+      {
+        "type": "新增源文件",
+        "file": "cmd/deskpeer/bundle_info.go"
+      },
+      {
+        "type": "新增源文件",
+        "file": "cmd/deskpeer/window_fullscreen_action.go"
+      },
+      {
+        "type": "新增源文件",
+        "file": "internal/permission/settings_darwin.go"
+      }
+    ],
+    "paths": [],
+    "requirements_file": "",
+    "not_feature_reason": "本次是缺陷修复（change.type=fix），不是新功能，无需 spec 安全章节与安全条款文件。新增的三个源文件都只是既有逻辑的修复载体：cmd/deskpeer/bundle_info.go 是读取本应用 Info.plist 的 plist 解析辅助（无 cgo 构建下取 CFBundleIdentifier 的替代路径，替换原先恒为空的 permission.BundleIdentifier()）；cmd/deskpeer/window_fullscreen_action.go 是“先退出 macOS 全屏、等 OnLeaveFullScreen 后再隐藏/销毁窗口”的窗口辅助函数，被 close_behavior.go / session_manager.go / session_controller.go 既有的关闭路径调用；internal/permission/settings_darwin.go 把原本只在 cgo 分支可用的系统设置深链抽成 cgo 与无 cgo 共用的实现。三者都不新增业务能力、接口、路由、页面或数据类型，也不改变权限模型，因此按缺陷修复处理。"
+  },
+  "secure_coding": {
+    "checklist_version": "1.0",
+    "languages": [
+      "go"
+    ],
+    "required_categories": [
+      "INJ",
+      "DATA"
+    ],
+    "categories": [
+      "INJ",
+      "DATA"
+    ],
+    "items": {
+      "INJ-2": {
+        "status": "pass",
+        "evidence": [
+          "cmd/deskpeer/bundle_info.go:48",
+          "internal/permission/settings_darwin.go:34"
+        ]
+      },
+      "INJ-5": {
+        "status": "pass",
+        "evidence": [
+          "cmd/deskpeer/mac_launch_darwin.go:59"
+        ]
+      },
+      "INJ-6": {
+        "status": "pass",
+        "evidence": [
+          "cmd/deskpeer/bundle_info.go:12"
+        ]
+      },
+      "DATA-1": {
+        "status": "pass",
+        "evidence": [
+          "cmd/deskpeer/mac_permissions.go:92"
+        ]
+      },
+      "DATA-4": {
+        "status": "pass",
+        "evidence": [
+          "cmd/deskpeer/bundle_info.go:49"
+        ]
+      }
+    },
+    "manifests_changed": [],
+    "dependencies": [],
+    "scan": {
+      "tools": {
+        "semgrep": "1.187.0",
+        "gitleaks": "8.30.1"
+      },
+      "ruleset_sha256": "b917bfbf83bc5aabf9d0a7539ce2c321b25654c107a20d784b412ae473bb9ca3",
+      "scanned_files": 22,
+      "scope": "changed-lines",
+      "ran_at": "2026-12-08T16:21:20+08:00",
+      "status": "ok",
+      "findings": [],
+      "legacy": []
+    },
+    "accepted": []
+  },
+  "ai_app": {
+    "signals_version": "1.0",
+    "modules": [
+      "cmd",
+      "internal"
+    ],
+    "hits": [
+      "P1",
+      "P2",
+      "P3",
+      "P11",
+      "P13",
+      "P14"
+    ],
+    "agent_added": [],
+    "signals": [],
+    "redteam": {
+      "path": "",
+      "local": null
+    },
+    "rules": {
+      "P1": {
+        "status": "n/a",
+        "evidence": [],
+        "ref": "",
+        "reason": "本次改动是 macOS 权限页与全屏窗口的缺陷修复，未新增 AI 功能，无 AI 威胁模型与 AI 安全条款可写；triage 的 P1 命中来自仓库既有的 cmd/、internal/ 顶层 AI/Agent 模块，不是本次 diff 的内容。"
+      },
+      "P2": {
+        "status": "n/a",
+        "evidence": [],
+        "ref": "",
+        "reason": "本次 diff 不含提示词、对话消息或外部内容进入模型的路径（新增代码只解析本机 Info.plist、退出全屏、打开系统设置深链），无 Prompt 注入面。"
+      },
+      "P3": {
+        "status": "n/a",
+        "evidence": [],
+        "ref": "",
+        "reason": "本次 diff 不含系统提示词，也没有把任何密钥或内部地址写入提示词的代码。"
+      },
+      "P11": {
+        "status": "n/a",
+        "evidence": [],
+        "ref": "",
+        "reason": "本次改动没有模型调用、工具调用、RAG 或提示词，不存在需要生成红队用例的 AI 输入/工具/数据边界，故 redteam.path 留空（未生成本次改动的红队用例文件）。"
+      },
+      "P13": {
+        "status": "n/a",
+        "evidence": [],
+        "ref": "",
+        "reason": "本次 diff 不记录提示词、工具调用或模型请求日志；新增代码对 plist 解析错误静默返回空串（bundle_info.go:49），不输出内部路径。"
+      },
+      "P14": {
+        "status": "n/a",
+        "evidence": [],
+        "ref": "",
+        "reason": "本次 diff 不发起模型调用，无 token、费用或工具循环需要限流；全屏等待本身有 2s 上限（window_fullscreen_action.go:13）。"
+      }
+    }
+  },
+  "exceptions": [],
+  "human_confirmations": [],
+  "review_requests": [],
+  "skills_integrity": {
+    "status": "ok",
+    "release": "1.0-beta"
+  }
+}

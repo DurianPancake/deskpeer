@@ -737,3 +737,26 @@
 - **证据**：2026-12-08 现场诊断报告 + FFmpeg 9.1 实测（SVT-AV1 `lp=9` 报 `[0-6]` 越界告警；VP9 4:4:4 `-aq-mode 3 -sharpness 2` 实测超标 `+17.4%..+32.7%` 与掉速 `-11.2%..-37.1%`）与回归单测：`TestVideoStagePartialRepaintAnimationFrameIdleAndPainterScale`（含 `interactive=true` + `PointerMove` + `effectiveSharpText444`）、`TestVideoEncoderArgsUseIVFAndAvoidAV1BitrateOverride`（校验无 `lp=`、4:4:4 无 `-aq-mode 3`、8M 探针与 `ivfStampQueueCapacity <= 2`）、`TestApplyVideoSettingsSharpText444OnHighBWTURNAndScaleReset`（显式 AV1 不被劫持）、`TestVideoWireRateLimiterNeverDropsPrimaryPacketsWhileDroppingExcessNACK`。
 - **Seen**：1×（2026-12-08）
 - **正确做法**：凡引入连续渲染循环、前置 FIFO 队列、编码器新参数或拦截器丢包策略，必须同时用交互态输入事件、真实 FFmpeg 码率/告警输出与主包/重传包区分单测做端到端核验。
+### L-074 macOS 全屏窗口不得直接 Hide/Close，必须先退出全屏再隐藏或关闭
+
+- **规则**：`cmd/deskpeer` 中任何会隐藏或销毁窗口的路径（关闭到托盘、关闭远控会话窗、会话失败回收窗口）必须经 `runAfterLeavingFullscreen(win, action)`：若窗口仍处于 macOS 原生全屏，先 `SetFullScreen(false)`，等 `OnLeaveFullScreen`（上限 `2s` 兜底）后再执行 `Hide()` / `Close()`；严禁在 `IsFullScreen()` 为真时直接隐藏或关闭。
+- **原因**：AppKit 只有在窗口完成退出全屏转场时才回收它占用的全屏 Space；窗口在转场前被隐藏或销毁，Space 会留在桌面上，表现为“留一个空页面容器 / 黑屏全屏空间”。MyGo `internal/darwin/window.go` 的 `Close()`（`send(w.win, "close")`）与 `Hide()` 都不做全屏判断，框架层不会兜底。
+- **证据**：2026-12-08 用户实机复现（`/Applications/DeskPeer.app` v0.0.70，macOS 26.2）：全屏后再关闭，桌面残留黑色全屏容器；同类修复在 [CherryHQ/cherry-studio](https://github.com/CherryHQ/cherry-studio/commit/24e68b754c3a33793755f6c55b9b68f948baf174)（never hide a fullscreen window on close）、[multica](https://github.com/multica-ai/multica/commit/229a709ec8997f6e96ec7593fac1cffd62d9dd00)（prevent black screen when closing fullscreen window）与 [JDK-8041734](https://bugs.openjdk.org/si/jira.issueviews:issue-html/JDK-8041734/JDK-8041734.html)（fullscreen JFrame leaves empty workspace after close）。回归单测 `TestRunAfterLeavingFullscreenRunsActionWithoutWindow` / `TestRunAfterLeavingFullscreenIgnoresNilAction`（`cmd/deskpeer/window_fullscreen_action_test.go`）。
+- **Seen**：1×（2026-12-08）
+- **正确做法**：新增窗口收起/销毁入口时统一走 `runAfterLeavingFullscreen`；真机验收必须覆盖“全屏 → 关闭到托盘”和“全屏 → 断开远控会话窗”两条路径，确认桌面不残留空的全屏 Space。
+
+### L-075 桌面端 macOS 构建是 `CGO_ENABLED=0`，任何依赖 CFBundle/TCC 的诊断都必须有无 cgo 路径
+
+- **规则**：`cmd/deskpeer` 不得假设 `permission.BundleIdentifier()`、`permission.Check()`、`permission.OpenSettings()` 在正式包里可用：macOS 桌面端以 `CGO_ENABLED=0` 发布（`go version -m` 可见），`internal/permission/permission_darwin_nocgo.go` 下 `BundleIdentifier()` 恒为 `""`。自身 bundle 标识必须从 `<App>.app/Contents/Info.plist` 的 `CFBundleIdentifier` 读取（`macBundleIdentifier()`），TCC 探测统一交给 `DeskPeerAgent.app` 的 `doctor`，打开系统设置统一走 `open x-apple.systempreferences:...`（`internal/permission/settings_darwin.go`）。
+- **原因**：LaunchServices 对**每一次**启动都会写入 `__CFBundleIdentifier`（Finder 启动也写）。无 cgo 时 `permission.BundleIdentifier()` 返回 `""`，旧逻辑 `macTerminalLaunchHost("", "top.syngnat.deskpeer", "")` 把正常启动误判为“终端启动”，于是 macOS 权限页整体降级：六项全部显示 `Not verified`、就绪度变 `—`、`Check again` / `Request access` 被禁用、还提示“请从 Finder 重启”；同时 `Open settings` 因 `ErrSettingsUnavailable` 静默失效。
+- **证据**：2026-12-08 用户实机截图（全部 `Not verified` + “DeskPeer was launched by top.syngnat.deskpeer”）；`go version -m /Applications/DeskPeer.app/Contents/MacOS/DeskPeer` → `CGO_ENABLED=0`、`vcs.revision=c753c46`；`nm` 显示主程序 `_cgo` 符号 0 个（同包 `DeskPeerAgent.app` 87 个）、`otool -L` 无 `ApplicationServices`/`CoreGraphics`。回归单测：`TestMacTerminalLaunchHost`（新增 “cgo-less app launched by launch services / from a terminal” 两例）、`TestMacBundleIdentifierFor`、`TestPlistStringValue`。
+- **Seen**：1×（2026-12-08）
+- **正确做法**：macOS 诊断逻辑先判定“无 cgo 构建”分支再读 TCC；新增依赖 `CFBundleGetMainBundle` 或 `AXIsProcessTrusted` 的代码前，先确认 `CGO_ENABLED`；CI 侧应补一条检查，确保无 cgo 构建下权限页仍显示真实状态。
+
+### L-076 macOS 权限探针的 TCC 责任进程随启动上下文变化，探针报告必须记录测量上下文并在应用侧校验
+
+- **规则**：`permission.Report` 必须记录测量时的 `parent_bundle_id`；`cmd/deskpeer` 只接受 `ParentBundleID == macBundleIdentifier()` 的报告，缺失或不同的报告一律不展示，并在权限页打开时重新实测；启动时若没有可归属的报告也要补测一次。任何诊断脚本不得把 `DESKPEER_PERMISSION_STATUS_PATH` 指向应用的真实状态文件。
+- **原因**：macOS 把屏幕录制/辅助功能/输入监控授给**责任进程**。`deskpeer-agent doctor` 由谁启动，测到的就是谁的授权：由 `DeskPeer.app` 子进程启动时测到的是 DeskPeer 的条目；由已获权的终端/Agent 工具启动时会“继承”该终端的授权，得出全绿的假结果。旧实现只缓存结果、不记录上下文，于是从终端跑一次探针（或把结果写入应用状态文件）就会让权限页长期显示 `Granted`，与系统设置里 `DeskPeer` 开关为关的状态矛盾；同时 `SetShowMacPermsPage` 只在 `!macPermissionsLoaded` 时探测，缓存永不过期，错误状态会一直留着。
+- **证据**：2026-12-08 实机：同一份 Agent 二进制，经 LaunchServices 启动实测 `screen_recording=denied / accessibility=denied / input_monitoring=denied / full_disk_access=granted`；由已授权的 dsh 终端启动则全部 `granted`；应用自身启动后的探针（`parent_bundle_id=top.syngnat.deskpeer`）为 `denied/denied/denied/granted`，与系统设置一致。回归单测：`TestPermissionReportForThisApp`、`TestWriteAndReadReport`（含 `parent_bundle_id` 往返）。
+- **Seen**：1×（2026-12-08）
+- **正确做法**：排查 macOS 权限时，先在应用进程上下文里实测（应用启动后写入的状态文件），不要用终端跑 `doctor` 的结果替代；权限页每次打开都重新实测并带 15s 去抖；Agent 的 `--repair` 通过 `DESKPEER_PARENT_BUNDLE_ID` 同时清理应用与 Agent 的旧条目。
